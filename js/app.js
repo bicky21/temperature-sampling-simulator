@@ -241,10 +241,6 @@
   const inClaude = /claude/i.test(location.hostname);
   let olClient = null, olLast = null;
 
-  if (inClaude) {
-    $("olInClaude").hidden = false;
-    $("olInClaude").innerHTML = `Pages inside Claude can't reach your computer, so connecting won't work here. Open the <a href="${LIVE_SITE}">live simulator</a> to use this section.`;
-  }
   const OS_TABS = [["linux", "Linux"], ["mac", "macOS"], ["windows", "Windows"], ["once", "Just this once"]];
   let olOs = /Win/i.test(navigator.platform) ? "windows" : /Mac/i.test(navigator.platform) ? "mac" : "linux";
   const olCmds = OL.originCommands(isFilePage ? "*" : origin);
