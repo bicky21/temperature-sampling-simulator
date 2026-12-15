@@ -1,0 +1,171 @@
+/* Temperature & Sampling Simulator styles. White / black + one cobalt accent; night = cobalt on deep navy. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #0b0e1a);
+  --ink: light-dark(#10121a, #eef0f7);
+  --mute: light-dark(#5b5f6b, #a2a7b8);
+  --line: light-dark(#dcdfe6, #262b40);
+  --soft: light-dark(#f2f4f8, #151a2b);
+  --ac: light-dark(#1f45ff, #6f8bff);
+  --ac2: light-dark(#dfe5ff, #1d2754);
+  --cut: light-dark(#e6e8ee, #1c2134);
+}
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Archivo", system-ui, sans-serif; overflow-x: clip }
+h1, h2 { font-weight: 800; line-height: 1.05; margin: 0; letter-spacing: -0.01em }
+h1 { font-size: clamp(36px, 6vw, 64px) }
+h2 { font-size: clamp(28px, 4vw, 40px) }
+.h3 { font-size: 16px; font-weight: 700; margin: 0 0 10px }
+p { margin: .4em 0; max-width: 70ch }
+a { color: inherit }
+.wrap { max-width: 1240px; margin: 0 auto; padding-left: clamp(16px, 4vw, 40px); padding-right: clamp(16px, 4vw, 40px) }
+section { padding-top: 48px; padding-bottom: 48px; border-top: 2px solid var(--ink) }
+footer { padding-top: 24px; padding-bottom: 48px; border-top: 2px solid var(--ink) }
+.mute { color: var(--mute) }
+.small { font-size: 14px }
+code { font-size: 15px; background: var(--soft); padding: 1px 5px; overflow-wrap: anywhere }
+
+button, select, input[type=text], input[type=number], textarea {
+  font: inherit; font-size: 16px; min-height: 44px; padding: 0 14px;
+  border: 1.5px solid var(--ink); background: var(--bg); color: var(--ink); border-radius: 0;
+}
+textarea { padding: 10px 12px; width: 100%; resize: vertical }
+button { cursor: pointer }
+button:disabled { opacity: .5; cursor: not-allowed }
+button.on { background: var(--ink); color: var(--bg) }
+button.primary { background: var(--ac); border-color: var(--ac); color: #fff; font-weight: 700 }
+:focus-visible { outline: 3px solid var(--ac); outline-offset: 2px }
+input[type=range] { width: 100%; accent-color: var(--ac); height: 44px }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0 }
+.lbl { display: block; font-weight: 600; font-size: 14px; margin-top: 6px }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 }
+.presets button { min-height: 36px; font-size: 14px; padding: 0 12px }
+.f { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 0 12px; align-items: center }
+.f span { grid-column: 1 / -1; font-size: 14px; margin-top: 6px }
+.f output { text-align: right; font-weight: 700; font-size: 17px }
+
+/* --- hero: the probability bars are the picture --- */
+.hero { padding: 36px 0 40px }
+.kicker { font-weight: 700; color: var(--ac); margin: 0 0 6px }
+.lead { font-size: 18px; margin: 14px 0 22px }
+.herogrid { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 36px; align-items: start }
+@media (max-width: 860px) { .herogrid { grid-template-columns: minmax(0, 1fr) } }
+.prompt { font-size: 22px; font-weight: 500; margin: 0 0 18px }
+.blank { color: var(--ac); border-bottom: 3px solid var(--ac); padding: 0 4px }
+.temp { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700 }
+.temp output { font-size: 44px; font-weight: 800; line-height: 1; color: var(--ac) }
+.scale { display: flex; justify-content: space-between; gap: 8px; margin-top: -4px }
+.nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 16px 0 }
+.nums div { border-top: 1.5px solid var(--ink); padding-top: 6px; font-size: 14px; color: var(--mute) }
+.nums b { display: block; font-size: 28px; line-height: 1.1; color: var(--ink); font-weight: 800 }
+.bars { display: grid; gap: 4px }
+.b { display: grid; grid-template-columns: 104px minmax(0, 1fr) 58px; gap: 10px; align-items: center; min-height: 30px }
+.b .w { font-weight: 600; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.b .tr { position: relative; height: 26px; background: var(--soft) }
+.b .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ac); transition: width .35s ease }
+.b .ghost { position: absolute; left: 0; top: 0; bottom: 0; border-right: 2px dashed var(--mute); transition: width .35s ease }
+.b .seen { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--ink); transition: width .25s ease }
+.b .pv { font-weight: 700; text-align: right; font-size: 15px }
+.b.cut .w { color: var(--mute); text-decoration: line-through }
+.b.cut .tr { background: var(--cut) }
+.b.picked .w { color: var(--ac) }
+.note { margin-top: 12px }
+
+/* --- math table --- */
+.formula { font-size: 20px; font-weight: 600; margin: 14px 0; padding: 12px 16px; background: var(--soft); display: inline-block }
+.scroll { overflow-x: auto; max-width: 100%; contain: inline-size }
+table { border-collapse: collapse; width: 100%; font-size: 15px }
+th, td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap }
+th:first-child, td:first-child { text-align: left }
+th { font-size: 13px; color: var(--mute); font-weight: 600; border-bottom: 2px solid var(--ink) }
+.mt { min-width: 560px }
+.mt td.pb { width: 30% }
+.mt .pbar { display: inline-block; height: 10px; background: var(--ac); vertical-align: middle; margin-right: 8px }
+.guide td { white-space: normal; text-align: left; vertical-align: top }
+.guide th { text-align: left }
+.guide { min-width: 640px }
+
+/* --- cut --- */
+.cutgrid, .wgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; margin-top: 18px }
+@media (max-width: 900px) { .cutgrid, .wgrid { grid-template-columns: minmax(0, 1fr) } }
+.verdict { font-size: clamp(22px, 2.6vw, 28px); font-weight: 800; line-height: 1.15; margin-top: 14px }
+.verdict small { display: block; font-size: 15px; font-weight: 400; color: var(--mute); margin-top: 6px; line-height: 1.4 }
+
+/* --- writer --- */
+#wPrompt { flex: 1 1 200px }
+#wPromptPick { flex: 0 1 200px }
+.seedrow input { width: 130px }
+.seedrow .lbl { margin: 0 4px 0 0 }
+.gen { border: 1.5px solid var(--ink); padding: 14px 16px; margin-bottom: 12px; font-size: 18px; line-height: 1.9 }
+.gen .hd { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--mute); margin-bottom: 4px; line-height: 1.4 }
+.gen .p { color: var(--mute) }
+.lk { padding: 1px 4px; border-radius: 3px; cursor: help }
+.lk.hi { background: var(--ac2) }
+.lk.mid { background: color-mix(in srgb, var(--ac) 32%, var(--bg)) }
+.lk.lo { background: var(--ac); color: #fff }
+.genstats { font-size: 13px; color: var(--mute); margin-top: 6px; line-height: 1.4 }
+
+/* --- trade-off chart --- */
+#tradeChart { display: block; width: 100%; height: 300px; margin-top: 14px }
+#tradeChart .gl { stroke: var(--line) }
+#tradeChart .tx { fill: var(--mute); font-size: 12px }
+#tradeChart .lv { fill: none; stroke: var(--ac); stroke-width: 3; stroke-linejoin: round }
+#tradeChart .ls { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round }
+#tradeChart .cur { stroke: var(--mute); stroke-dasharray: 5 5; stroke-width: 1.5 }
+#tradeChart .pt { stroke: var(--bg); stroke-width: 2 }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px }
+.sw { display: inline-block; width: 16px; height: 4px; margin-right: 6px; vertical-align: middle }
+.sw.ac { background: var(--ac) }
+.sw.ink { background: var(--ink) }
+.sw.dash { border-top: 2px dashed var(--mute); height: 0 }
+
+/* --- ollama --- */
+.ol { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px; margin-top: 10px }
+@media (max-width: 900px) { .ol { grid-template-columns: minmax(0, 1fr) } }
+.olsteps { padding-left: 1.3em; margin: 0; display: grid; gap: 14px }
+.olsteps pre { background: var(--soft); padding: 10px 12px; margin: 8px 0 4px; overflow-x: auto; font-size: 14px; line-height: 1.5 }
+.olsteps pre code { background: none; padding: 0; font-size: 14px }
+.tabs { display: flex; flex-wrap: wrap; margin-top: 8px }
+.tabs button { min-height: 36px; font-size: 14px; padding: 0 12px }
+.tabs button + button { border-left: 0 }
+#olCopy { min-height: 36px; font-size: 14px }
+.tip { margin-top: 18px; border-left: 4px solid var(--ac); padding-left: 12px }
+.olconn { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px }
+.olconn label { font-weight: 600; font-size: 14px; width: 100% }
+.olconn input { flex: 1 1 220px }
+.olconn select { flex: 1 1 200px }
+#olStatus { font-size: 15px; margin-bottom: 12px }
+#olStatus ul { margin: 6px 0 0; padding-left: 1.2em }
+.olwarn { border: 2px solid var(--ac); padding: 12px 14px; max-width: none }
+.chk { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 8px 0; min-height: 36px }
+.chk input { width: 20px; height: 20px; accent-color: var(--ac) }
+.olset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; margin: 10px 0 }
+@media (max-width: 520px) { .olset { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+.olset label { display: grid; gap: 2px; font-size: 13px; font-weight: 600 }
+.olset input { width: 100%; padding: 0 8px }
+#olOut { margin-top: 12px }
+.olhead { font-size: clamp(20px, 2.4vw, 26px); font-weight: 800; line-height: 1.15; margin: 4px 0 10px }
+
+/* --- quiz + glossary --- */
+.quiz { padding-left: 1.2em; display: grid; gap: 22px; margin-top: 18px }
+.quiz p { font-weight: 600; margin: 0 0 8px }
+.opts { display: flex; flex-wrap: wrap; gap: 6px }
+.opts button { text-align: left; padding: 8px 14px }
+.opts button:disabled { opacity: 1; cursor: default }
+.opts button:disabled:not(.right):not(.wrong) { color: var(--mute); border-color: var(--line) }
+.opts button.right { background: var(--ac); color: #fff; border-color: var(--ac) }
+.opts button.wrong { text-decoration: line-through; color: var(--mute) }
+.whyq { font-size: 14px; color: var(--mute); margin-top: 6px }
+.gloss { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 32px; margin-top: 16px }
+.gloss details { border-bottom: 1px solid var(--line); padding: 10px 0 }
+.gloss summary { cursor: pointer; font-weight: 600; min-height: 28px }
+
+@media (max-width: 600px) {
+  .b { grid-template-columns: 78px minmax(0, 1fr) 50px; gap: 8px }
+  .b .w { font-size: 14px }
+  .temp output { font-size: 36px }
+}

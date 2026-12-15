@@ -1,0 +1,16 @@
+{
+  "name": "temperature-sampling-simulator",
+  "version": "1.0.0",
+  "description": "Interactive simulator for temperature, top-k, top-p, min-p and seeds in LLM text generation",
+  "homepage": "https://bicky21.github.io/temperature-sampling-simulator/",
+  "repository": { "type": "git", "url": "https://github.com/bicky21/temperature-sampling-simulator.git" },
+  "author": "Bicky Prasad Yadav",
+  "keywords": ["llm", "temperature", "sampling", "top-p", "top-k", "min-p", "softmax", "ollama", "education", "simulator"],
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "start": "python3 -m http.server 8000"
+  },
+  "engines": { "node": ">=18" }
+}

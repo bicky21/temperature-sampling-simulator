@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Temperature and sampling simulator</title>
+<meta name="claude:search" content="An interactive simulator for how AI language models pick the next word. Drag a temperature slider and watch next-word probabilities sharpen or flatten, see the softmax math step by step, cut the tail with top-k, top-p and min-p, generate text with a tiny language model trained in the browser using a seed, compare variety against sense across temperatures, and connect a local Ollama model to try the same settings for real. Clean white and black layout with one cobalt-blue accent.">
+<meta name="description" content="See what temperature, top-k, top-p, min-p and seeds really do when an AI picks its next word. Interactive, beginner-friendly, works with your local Ollama.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=dev">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Temperature &amp; sampling simulator</p>
+    <h1 id="heroTitle">How an AI picks its next word</h1>
+    <p class="lead">A language model doesn't choose one next word. It gives <b>every</b> possible word a score, turns the scores into probabilities, and then <b>draws</b> one at random. Temperature changes those odds. Drag it and watch.</p>
+    <div class="herogrid">
+      <div class="heroctl">
+        <p class="prompt"><span id="heroPrompt"></span> <b class="blank" id="heroBlank">____</b></p>
+        <label class="temp" for="temp"><span>Temperature</span><output id="tempO">0.8</output></label>
+        <input type="range" id="temp" min="0" max="2" step="0.05" value="0.8" aria-describedby="tempHint">
+        <div class="scale small mute" id="tempHint"><span>0: always the top word</span><span>1: the model's own odds</span><span>2: wild</span></div>
+        <div class="presets" id="tempPresets"></div>
+        <div class="nums" id="heroNums"></div>
+        <div class="row">
+          <button type="button" id="draw1" class="primary">Draw a word</button>
+          <button type="button" id="draw100">Draw 100 times</button>
+          <button type="button" id="drawReset">Clear</button>
+        </div>
+        <p class="small mute" id="drawNote"></p>
+      </div>
+      <div class="bars" id="heroBars" role="img" aria-label="Next-word probabilities"></div>
+    </div>
+    <p class="small mute note">Example scores, shaped like a real model's. Dashed line = the model's own odds (temperature 1). Thin black line = how often each word actually came up when you drew.</p>
+  </div>
+</header>
+
+<main>
+
+<section class="wrap" id="math">
+  <h2>The math, one step at a time</h2>
+  <p class="mute">The model outputs a score called a <b>logit</b> for each word. Softmax turns scores into probabilities: divide by the temperature, raise <i>e</i> to that power, then divide by the total so everything adds up to 100%.</p>
+  <div class="formula">P(word) = e<sup>logit ÷ T</sup> ÷ Σ e<sup>logit ÷ T</sup></div>
+  <div class="scroll"><table class="mt" id="mathTable"></table></div>
+  <p class="small mute" id="mathNote"></p>
+</section>
+
+<section class="wrap" id="cut">
+  <h2>Cutting the tail: top-k, top-p and min-p</h2>
+  <p class="mute">Even at a sensible temperature, unlikely words keep a small chance, and over hundreds of words one of them eventually gets picked. These settings remove the tail before drawing, then share its probability among the words that are left.</p>
+  <div class="cutgrid">
+    <div>
+      <div class="cuts">
+        <label class="f"><span><b>Top-k</b>: keep only the k most likely words</span><input type="range" id="topK" min="0" max="14" step="1" value="0"><output id="topKO"></output></label>
+        <label class="f"><span><b>Top-p</b> (nucleus): keep the top words until they add up to p</span><input type="range" id="topP" min="0.05" max="1" step="0.05" value="1"><output id="topPO"></output></label>
+        <label class="f"><span><b>Min-p</b>: drop words below p × the top word's probability</span><input type="range" id="minP" min="0" max="0.5" step="0.01" value="0"><output id="minPO"></output></label>
+      </div>
+      <div class="presets" id="cutPresets"></div>
+      <p class="small mute">Uses the temperature from the top of the page (<b id="cutTemp"></b>). Order here: temperature first, then top-k, top-p, min-p. Libraries differ slightly in the order.</p>
+      <div class="verdict" id="cutVerdict" aria-live="polite"></div>
+    </div>
+    <div class="bars" id="cutBars" role="img" aria-label="Probabilities after cutting"></div>
+  </div>
+</section>
+
+<section class="wrap" id="write">
+  <h2>Write with a tiny language model</h2>
+  <p class="mute">This model learned from one short story (about 600 words) right in your browser. It only knows which words tend to follow which, but that's enough to see what sampling settings do to whole sentences.</p>
+  <div class="wgrid">
+    <div>
+      <label class="lbl" for="wPrompt">Start with</label>
+      <div class="row"><input id="wPrompt" type="text" value="The cat sat on the" spellcheck="false"><select id="wPromptPick" aria-label="Example starts"></select></div>
+      <label class="f"><span>Temperature</span><input type="range" id="wTemp" min="0" max="2" step="0.05" value="0.8"><output id="wTempO"></output></label>
+      <label class="f"><span>Top-p</span><input type="range" id="wTopP" min="0.05" max="1" step="0.05" value="1"><output id="wTopPO"></output></label>
+      <label class="f"><span>Repetition penalty</span><input type="range" id="wRep" min="1" max="2" step="0.05" value="1"><output id="wRepO"></output></label>
+      <label class="f"><span>Length (words)</span><input type="range" id="wLen" min="10" max="80" step="5" value="40"><output id="wLenO"></output></label>
+      <div class="row seedrow">
+        <label class="lbl" for="wSeed">Seed</label>
+        <input id="wSeed" type="number" value="42" min="0" step="1">
+        <button type="button" id="wDice" title="Random seed">New seed</button>
+      </div>
+      <div class="row">
+        <button type="button" id="wGo" class="primary">Generate</button>
+        <button type="button" id="wCompare">Compare 3 temperatures</button>
+      </div>
+      <p class="small mute">Same seed + same settings = the same text, every time. Change the seed to get a different draw.</p>
+    </div>
+    <div>
+      <div id="wOut" aria-live="polite"></div>
+      <p class="small mute">Each generated word is shaded by how likely it was: <span class="lk hi">likely</span> <span class="lk mid">so-so</span> <span class="lk lo">unlikely</span>. Hover a word to see the alternatives.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap" id="tradeoff">
+  <h2>The trade-off: variety vs sense</h2>
+  <p class="mute">The tiny model wrote 6 texts at each temperature. <b>Variety</b> is the share of word pairs that are new, not repeated. <b>Sense</b> is how likely the model itself (at temperature 1) finds the chosen words. Too cold: repetitive loops. Too hot: nonsense.</p>
+  <svg id="tradeChart" role="img" aria-label="Variety and sense across temperatures"></svg>
+  <div class="legend small"><span><i class="sw ac"></i>Variety (unique word pairs)</span><span><i class="sw ink"></i>Sense (average probability)</span><span><i class="sw dash"></i>Your temperature in the writer</span></div>
+</section>
+
+<section class="wrap" id="ollama">
+  <h2>Try it with your own model (Ollama)</h2>
+  <p class="mute">If you run models on your computer with <a href="https://ollama.com">Ollama</a>, connect it here and use the same settings on a <b>real</b> model: see its real next-word probabilities, generate with a seed, and compare temperatures side by side. Nothing leaves your computer: this page talks straight to Ollama on your machine.</p>
+  <p class="olwarn" id="olInClaude" hidden></p>
+  <div class="ol">
+    <div>
+      <h3 class="h3">Setup (one time)</h3>
+      <ol class="olsteps">
+        <li><b>Install Ollama</b> from <a href="https://ollama.com/download">ollama.com/download</a> and open it.</li>
+        <li><b>Download a small model</b> in a terminal:
+          <pre><code>ollama pull llama3.2:1b</code></pre></li>
+        <li><b>Let this page talk to Ollama.</b> <span id="olOriginNote"></span>
+          <div id="olCmdBox">
+            <div class="tabs" role="tablist" id="olTabs"></div>
+            <pre><code id="olCmd"></code></pre>
+            <button type="button" id="olCopy">Copy</button>
+          </div></li>
+        <li><b>Connect</b> on the right. If your browser asks to allow access to devices on your local network, click <b>Allow</b>.</li>
+      </ol>
+      <p class="small mute tip">"Real next-word probabilities" needs a recent Ollama version with log-probability support. Generating works on any version.</p>
+    </div>
+    <div>
+      <div class="olconn">
+        <label for="olUrl">Ollama address</label>
+        <input id="olUrl" type="text" value="http://localhost:11434" spellcheck="false">
+        <button type="button" id="olConnect" class="primary">Connect</button>
+      </div>
+      <div id="olStatus" role="status" aria-live="polite"></div>
+      <div id="olReady" hidden>
+        <div class="olconn"><label for="olModel">Model</label><select id="olModel"></select></div>
+        <label class="lbl" for="olPrompt">Prompt</label>
+        <textarea id="olPrompt" rows="2" spellcheck="false">Once upon a time, in a small village by the sea, there lived</textarea>
+        <label class="chk"><input type="checkbox" id="olChat"> Use the model's chat format (for questions instead of story text)</label>
+        <div class="olset">
+          <label>Temperature <input id="olTemp" type="number" min="0" max="2" step="0.1" value="0.8"></label>
+          <label>Top-k <input id="olTopK" type="number" min="0" step="1" value="40"></label>
+          <label>Top-p <input id="olTopP" type="number" min="0" max="1" step="0.05" value="0.9"></label>
+          <label>Min-p <input id="olMinP" type="number" min="0" max="1" step="0.01" value="0"></label>
+          <label>Seed <input id="olSeed" type="number" step="1" value="42"></label>
+          <label>Words (tokens) <input id="olLen" type="number" min="5" max="200" step="5" value="40"></label>
+        </div>
+        <div class="row">
+          <button type="button" id="olProbs" class="primary">Real next-word probabilities</button>
+          <button type="button" id="olGen">Generate 3 samples</button>
+          <button type="button" id="olSweep">Compare 0, 0.8 and 1.6</button>
+        </div>
+        <div id="olOut" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <h2>Which settings should I use?</h2>
+  <div class="scroll"><table class="guide">
+    <thead><tr><th>Task</th><th>Temperature</th><th>Tail cut</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Code, maths, facts, extracting data</td><td>0 – 0.3</td><td>usually not needed</td><td>You want the most likely answer, the same way every time.</td></tr>
+      <tr><td>Everyday chat, summaries</td><td>0.6 – 0.8</td><td>top-p 0.9 or min-p 0.05</td><td>Natural wording with a little variety, without odd words.</td></tr>
+      <tr><td>Stories, brainstorming, names</td><td>0.9 – 1.2</td><td>min-p 0.05 – 0.1</td><td>More variety. Min-p keeps it sensible even when hotter.</td></tr>
+      <tr><td>Testing or comparing outputs</td><td>any</td><td>any</td><td>Fix the <b>seed</b>, so reruns are identical and only your change matters.</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small mute">Starting points, not rules. Many models publish their own recommended settings, so check the model card first.</p>
+</section>
+
+<section class="wrap">
+  <h2>Check yourself</h2>
+  <p class="mute">Five quick questions. Pick an answer to see if you're right.</p>
+  <ol class="quiz" id="quiz"></ol>
+  <p id="score" class="small" aria-live="polite"></p>
+</section>
+
+<section class="wrap">
+  <h2>Glossary</h2>
+  <div class="gloss" id="gloss"></div>
+</section>
+
+</main>
+
+<footer class="wrap small mute">
+  <p>The next-word scores at the top are made up for teaching, but shaped like a real model's. The writing model is a tiny word-level trigram model, not a neural network: it shows how sampling works, not how smart models are. Open source under the MIT License.</p>
+  <p>Further reading: Holtzman et al., <a href="https://arxiv.org/abs/1904.09751">The Curious Case of Neural Text Degeneration</a> (top-p, 2019) · Nguyen et al., <a href="https://arxiv.org/abs/2407.01082">Min-p sampling</a> (2024).</p>
+</footer>
+
+<noscript><p class="wrap">This simulator needs JavaScript turned on.</p></noscript>
+<script src="js/data.js?v=dev"></script>
+<script src="js/core.js?v=dev"></script>
+<script src="js/ollama.js?v=dev"></script>
+<script src="js/app.js?v=dev"></script>
+</body>
+</html>
