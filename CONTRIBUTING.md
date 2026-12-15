@@ -20,7 +20,6 @@ npm test     # runs all tests with Node's built-in test runner (Node 18+)
 ## Ideas
 
 - More samplers: typical-p, top-n-sigma, XTC, mirostat
-- A "sampler order" switch (temperature first vs. last) to show why order matters
 - Beam search next to sampling
 - Let users edit the next-word scores
 

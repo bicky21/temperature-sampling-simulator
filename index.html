@@ -59,7 +59,12 @@
         <label class="f"><span><b>Min-p</b>: drop words below p × the top word's probability</span><input type="range" id="minP" min="0" max="0.5" step="0.01" value="0"><output id="minPO"></output></label>
       </div>
       <div class="presets" id="cutPresets"></div>
-      <p class="small mute">Uses the temperature from the top of the page (<b id="cutTemp"></b>). Order here: temperature first, then top-k, top-p, min-p. Libraries differ slightly in the order.</p>
+      <label class="f ord"><span><b>Order</b>: when is temperature applied?</span>
+        <select id="cutOrder">
+          <option value="temp-last">Temperature last (Ollama, llama.cpp)</option>
+          <option value="temp-first">Temperature first (Hugging Face transformers)</option>
+        </select></label>
+      <p class="small mute">Uses the temperature from the top of the page (<b id="cutTemp"></b>). <span id="orderNote"></span></p>
       <div class="verdict" id="cutVerdict" aria-live="polite"></div>
     </div>
     <div class="bars" id="cutBars" role="img" aria-label="Probabilities after cutting"></div>

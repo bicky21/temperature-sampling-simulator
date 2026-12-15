@@ -18,7 +18,7 @@ function handleGenerate(body, { logprobs = true } = {}) {
   const steps = C.generate(LM, body.prompt, {
     length: Math.max(1, o.num_predict || 40),
     temperature: o.temperature ?? 0.8, topK: o.top_k || 0, topP: o.top_p ?? 1, minP: o.min_p || 0,
-    repeatPenalty: o.repeat_penalty || 1, seed: Number.isInteger(o.seed) ? o.seed : Math.floor(Math.random() * 1e9),
+    repeatPenalty: o.repeat_penalty || 1, order: "temp-last", seed: Number.isInteger(o.seed) ? o.seed : Math.floor(Math.random() * 1e9),
   });
   const words = steps.map((s) => s.word);
   const res = {

@@ -85,21 +85,27 @@
   }
 
   /**
-   * The full sampler chain: temperature, then top-k, top-p and min-p.
-   * (Libraries differ a little in the order; this is the common
-   * "temperature first" order used by Hugging Face transformers.)
+   * The full sampler chain. Libraries apply the steps in different orders:
+   *  - "temp-first" (Hugging Face transformers): temperature, then top-k,
+   *    top-p and min-p decide what to cut from the reshaped odds.
+   *  - "temp-last" (Ollama / llama.cpp): top-k, top-p and min-p cut using
+   *    the model's own odds, then temperature reshapes what is left.
+   *    Ollama's log shows it: top-k -> top-p -> min-p -> temp -> dist.
    * @returns {{base:number[], kept:boolean[], probs:number[], keptCount:number}}
-   *   base  = after temperature only, probs = final (cut tokens are 0)
+   *   base  = after temperature only (nothing cut), probs = final (cut tokens are 0)
    */
-  function samplerChain(logits, { temperature = 1, topK: k = 0, topP: p = 1, minP: m = 0 } = {}) {
+  function samplerChain(logits, { temperature = 1, topK: k = 0, topP: p = 1, minP: m = 0, order: ord = "temp-first" } = {}) {
     const base = softmax(logits, temperature);
-    let kept = base.map(() => true);
+    const ref = ord === "temp-last" ? softmax(logits, 1) : base; // odds the cuts look at
+    let kept = ref.map(() => true);
     const apply = (mask) => { kept = kept.map((v, i) => v && mask[i]); };
-    const current = () => normalize(base.map((x, i) => (kept[i] ? x : 0)));
-    apply(topK(base, k));
+    const current = () => normalize(ref.map((x, i) => (kept[i] ? x : 0)));
+    apply(topK(ref, k));
     apply(topP(current(), p));
     apply(minP(current(), m));
-    const probs = current();
+    const probs = ord === "temp-last"
+      ? softmax(logits.map((l, i) => (kept[i] ? l : -Infinity)), temperature)
+      : current();
     return { base, kept, probs, keptCount: kept.filter(Boolean).length };
   }
 
@@ -207,14 +213,14 @@
    * and the top alternatives, so the UI can explain every choice.
    */
   function generate(lm, prompt, { length = 30, temperature = 1, topK: k = 0, topP: p = 1, minP: m = 0,
-    repeatPenalty = 1, repeatLastN = 16, seed = 1 } = {}) {
+    repeatPenalty = 1, repeatLastN = 16, seed = 1, order: ord = "temp-first" } = {}) {
     const random = rng(seed);
     const words = tokenize(prompt);
     const steps = [];
     for (let s = 0; s < length; s++) {
       let logits = nextLogits(lm, words);
       logits = repetitionPenalty(logits, lm.vocab, words.slice(-repeatLastN), repeatPenalty);
-      const chain = samplerChain(logits, { temperature, topK: k, topP: p, minP: m });
+      const chain = samplerChain(logits, { temperature, topK: k, topP: p, minP: m, order: ord });
       const i = sample(chain.probs, random);
       const ranked = order(chain.base);
       steps.push({

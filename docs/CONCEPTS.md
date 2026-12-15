@@ -26,7 +26,7 @@ At T = 1, two words that are 1 logit apart differ by a factor of *e* ≈ 2.7.
 |---|---|---|
 | **0** | Always the top word (*greedy decoding*) | 100% |
 | **0.2** | Very sharp: almost always the top word | 96% |
-| **0.8** | Ollama's default: mostly likely words, some variety | 46% |
+| **0.8** | Ollama's default (with top-k 40, top-p 0.9): mostly likely words, some variety | 46% |
 | **1** | The model's own odds | 38% |
 | **2** | Flat: unlikely words get a real chance | 21% |
 
@@ -48,6 +48,17 @@ These settings remove unlikely words *before* the draw, then share their probabi
 
 Example: min-p 0.1 with the top word at 60% → words below 6% are cut.
 
+### Order matters
+
+Libraries don't all apply these steps in the same order:
+
+| Library | Order | Effect at a high temperature |
+|---|---|---|
+| **Ollama / llama.cpp** | top-k → top-p → min-p → **temperature** | Cuts use the model's own odds, so silly words stay cut |
+| **Hugging Face transformers** | **temperature** → top-k → top-p → min-p | Temperature flattens the odds first, so more words survive the cut |
+
+Ollama prints its order in its log: `top-k -> typical -> top-p -> min-p -> xtc -> temp-ext -> dist`. Try both orders in the simulator's *Cutting the tail* section.
+
 ## 6. The seed makes it repeatable
 
 The "random" draws come from a pseudo-random number generator that starts from a **seed**. Same seed + same settings + same model = exactly the same text. Fix the seed when you test or compare prompts, so the only thing changing is the thing you changed.
@@ -64,7 +75,7 @@ A **repetition penalty** lowers the scores of recently used words. It's another 
 
 1. Drag the temperature at the top from 0 to 2 and watch "mat" lose its lead.
 2. Click **Draw 100 times** and compare the black lines (what happened) with the bars (what should happen).
-3. In *Cutting the tail*, try **Min-p 0.1**, then raise the temperature: the silly words stay cut.
+3. In *Cutting the tail*, try **Min-p 0.1**, then raise the temperature: the silly words stay cut. Then switch the **order** and watch more words survive.
 4. In the writer, click **Compare 3 temperatures** to see the loop, the sweet spot and the nonsense.
 5. Generate twice with the same seed: identical text. Click **New seed**: different text.
 6. With Ollama, look at a real model's next-word probabilities and change the temperature.

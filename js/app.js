@@ -111,12 +111,15 @@
   ];
   $("cutPresets").innerHTML = CUT_PRESETS.map(([l], i) => `<button type="button" data-cp="${i}">${l}</button>`).join("");
   function renderCut() {
-    const t = T(), k = +$("topK").value, p = +$("topP").value, m = +$("minP").value;
+    const t = T(), k = +$("topK").value, p = +$("topP").value, m = +$("minP").value, ord = $("cutOrder").value;
     $("topKO").textContent = k ? k : "off";
     $("topPO").textContent = p >= 1 ? "off" : p.toFixed(2);
     $("minPO").textContent = m > 0 ? m.toFixed(2) : "off";
     $("cutTemp").textContent = $("tempO").textContent;
-    const r = C.samplerChain(LOGITS, { temperature: t, topK: k, topP: p, minP: m });
+    const r = C.samplerChain(LOGITS, { temperature: t, topK: k, topP: p, minP: m, order: ord });
+    $("orderNote").textContent = ord === "temp-last"
+      ? "Ollama's order: top-k, top-p and min-p cut using the model's own odds, then temperature reshapes what's left. A high temperature can't sneak silly words back in."
+      : "Hugging Face's order: temperature first, then the cuts. A high temperature flattens the odds before cutting, so more words survive.";
     $("cutBars").innerHTML = bars(WORDS.map((w, i) => ({
       word: w, prob: r.probs[i], ghost: r.base[i], cut: !r.kept[i],
       title: `${w}: ${r.kept[i] ? pct(r.probs[i]) + " after cutting" : "cut"} (before: ${pct(r.base[i])})`,
@@ -124,12 +127,13 @@
     const notes = [];
     if (k > 0) notes.push(k >= WORDS.length ? `Top-k ${k} keeps everything here: there are only ${WORDS.length} words. Real models have 100,000+.` : `Top-k keeps the ${k} most likely words, whatever their odds.`);
     if (p < 1) notes.push(`Top-p keeps the top words until they add up to ${Math.round(p * 100)}%.`);
-    if (m > 0) notes.push(`Min-p drops words under ${Math.round(m * 100)}% of the top word's chance (${pct(r.base[0] * m)} right now).`);
+    if (m > 0) notes.push(`Min-p drops words under ${Math.round(m * 100)}% of the top word's chance (${pct((ord === "temp-last" ? C.softmax(LOGITS, 1)[0] : r.base[0]) * m)} right now).`);
     if (!notes.length) notes.push("Nothing is cut. Every word can still be drawn, even “volcano”.");
     $("cutVerdict").innerHTML = `${r.keptCount} of ${WORDS.length} words can still be drawn. “${WORDS[0]}”: ${pct(r.probs[0])}.` +
       `<small>${notes.join(" ")} Dashed lines show the chances before cutting.</small>`;
   }
   for (const id of ["topK", "topP", "minP"]) $(id).addEventListener("input", renderCut);
+  $("cutOrder").addEventListener("change", renderCut);
   $("cutPresets").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-cp]");
     if (!b) return;
@@ -310,10 +314,11 @@
     if (!olLast) return;
     const s = olSettings();
     const logits = olLast.list.map((t) => t.logprob);
-    const r = C.samplerChain(logits, { temperature: s.temperature, topK: s.topK, topP: s.topP, minP: s.minP });
+    // Ollama (llama.cpp) cuts first and applies temperature last
+    const r = C.samplerChain(logits, { temperature: s.temperature, topK: s.topK, topP: s.topP, minP: s.minP, order: "temp-last" });
     const own = C.softmax(logits, 1);
     $("olOut").innerHTML = `<p class="olhead">${esc(olLast.model)}'s top ${olLast.list.length} next tokens</p>` +
-      `<p class="small mute">After “${esc(olLast.prompt.slice(-60))}”. Bars use your settings above (temperature ${s.temperature}${s.topK ? `, top-k ${s.topK}` : ""}${s.topP < 1 ? `, top-p ${s.topP}` : ""}${s.minP ? `, min-p ${s.minP}` : ""}); dashed lines are the model's own odds. Change a setting to see the bars move, with no new request needed.</p>` +
+      `<p class="small mute">After “${esc(olLast.prompt.slice(-60))}”. Bars use your settings above (temperature ${s.temperature}${s.topK ? `, top-k ${s.topK}` : ""}${s.topP < 1 ? `, top-p ${s.topP}` : ""}${s.minP ? `, min-p ${s.minP}` : ""}); dashed lines are the model's own odds. Applied in Ollama's order: cut first, then temperature. Change a setting to see the bars move, with no new request needed.</p>` +
       `<div class="bars">${bars(olLast.list.map((t, i) => ({ word: showTok(t.token), prob: r.probs[i], ghost: own[i], cut: !r.kept[i], title: `${t.token}: model ${pct(t.prob)}` })))}</div>` +
       `<p class="small mute">· marks a leading space. Shares are re-scaled over these top ${olLast.list.length} tokens, which hold ${pct(olLast.list.reduce((a, t) => a + t.prob, 0))} of the model's probability.</p>`;
   }

@@ -114,3 +114,24 @@ test("detokenize joins words and fixes capitals", () => {
   assert.equal(C.detokenize(["the", "cat", "sat", ".", "it", "ran", "!"]), "The cat sat. It ran!");
   assert.equal(C.distinct2(["a", "b", "a", "b"]), 2 / 3);
 });
+
+test("sampler order: same result when nothing is cut", () => {
+  const a = C.samplerChain(LOGITS, { temperature: 1.7 });
+  const b = C.samplerChain(LOGITS, { temperature: 1.7, order: "temp-last" });
+  a.probs.forEach((p, i) => close(p, b.probs[i]));
+});
+
+test("sampler order: Ollama's temperature-last keeps fewer words when it's hot", () => {
+  // top-p 0.9 at temperature 2: temperature-first flattens the odds before cutting (keeps more words);
+  // temperature-last (Ollama / llama.cpp) cuts using the model's own odds (keeps fewer)
+  const first = C.samplerChain(LOGITS, { temperature: 2, topP: 0.9 });
+  const last = C.samplerChain(LOGITS, { temperature: 2, topP: 0.9, order: "temp-last" });
+  assert.ok(last.keptCount < first.keptCount, `${last.keptCount} vs ${first.keptCount}`);
+  close(sum(last.probs), 1);
+  assert.equal(last.probs.filter((p) => p > 0).length, last.keptCount);
+});
+
+test("sampler order: temperature-last at 0 is still greedy", () => {
+  const r = C.samplerChain(LOGITS, { temperature: 0, topK: 5, order: "temp-last" });
+  assert.equal(r.probs[0], 1);
+});

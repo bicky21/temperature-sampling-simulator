@@ -47,6 +47,8 @@ input[type=range] { width: 100%; accent-color: var(--ac); height: 44px }
 .f { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 0 12px; align-items: center }
 .f span { grid-column: 1 / -1; font-size: 14px; margin-top: 6px }
 .f output { text-align: right; font-weight: 700; font-size: 17px }
+.f.ord { grid-template-columns: minmax(0, 1fr); margin: 6px 0 4px }
+.f.ord select { width: 100% }
 
 /* --- hero: the probability bars are the picture --- */
 .hero { padding: 36px 0 40px }
