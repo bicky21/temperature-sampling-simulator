@@ -95,7 +95,10 @@ python3 -m http.server 8000      # open http://localhost:8000/#ollama
 | Linux | `sudo systemctl edit ollama`, add `[Service]` and `Environment="OLLAMA_ORIGINS=https://bicky21.github.io"`, then `sudo systemctl restart ollama` |
 | macOS | `launchctl setenv OLLAMA_ORIGINS "https://bicky21.github.io"`, then quit and reopen Ollama |
 | Windows | `setx OLLAMA_ORIGINS "https://bicky21.github.io"`, then quit and reopen Ollama from the tray |
-| Just once | `OLLAMA_ORIGINS="https://bicky21.github.io" ollama serve` |
+| Just once (Linux / macOS) | `OLLAMA_ORIGINS="https://bicky21.github.io" ollama serve` |
+| Just once (Windows PowerShell) | `$env:OLLAMA_ORIGINS="https://bicky21.github.io"; ollama serve` |
+
+For "just once", quit the Ollama app first (tray or menu bar), or the command fails with "address already in use".
 
 Then open the [live simulator's Ollama section](https://bicky21.github.io/temperature-sampling-simulator/#ollama). If your browser asks to allow access to devices on your local network, click **Allow**.
 
@@ -104,7 +107,6 @@ Then open the [live simulator's Ollama section](https://bicky21.github.io/temper
 **Notes**
 - Next-word probabilities need a recent Ollama version with log-probability support; generating works on any version.
 - The probabilities are re-scaled over the top 20 tokens, and the page shows what share of the model's total probability those 20 hold.
-- This doesn't work inside the copy of the page embedded in Claude, because those pages can't reach your computer. Use the live site or run it locally.
 
 ## Run it locally
 

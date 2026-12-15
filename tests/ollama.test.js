@@ -4,6 +4,13 @@ const assert = require("node:assert/strict");
 const O = require("../js/ollama.js");
 const { MODEL, fakeFetch } = require("./fake-ollama.js");
 
+test("originCommands include a PowerShell command for Windows", () => {
+  const c = O.originCommands("https://bicky21.github.io");
+  assert.match(c.windows, /\$env:OLLAMA_ORIGINS="https:\/\/bicky21\.github\.io"; ollama serve/);
+  assert.match(c.once, /\$env:OLLAMA_ORIGINS=/);
+  assert.match(c.once, /OLLAMA_ORIGINS="https:\/\/bicky21\.github\.io" ollama serve/);
+});
+
 test("normalizeUrl and originCommands", () => {
   assert.equal(O.normalizeUrl(" localhost:11434/ "), "http://localhost:11434");
   assert.match(O.originCommands("https://bicky21.github.io").mac, /launchctl setenv OLLAMA_ORIGINS "https:\/\/bicky21\.github\.io"/);

@@ -234,11 +234,9 @@
   /* ------------------------------------------------------------------ */
   /* Ollama                                                              */
   /* ------------------------------------------------------------------ */
-  const LIVE_SITE = "https://bicky21.github.io/temperature-sampling-simulator/#ollama";
   const origin = location.origin;
   const isLocalPage = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
   const isFilePage = location.protocol === "file:";
-  const inClaude = /claude/i.test(location.hostname);
   let olClient = null, olLast = null;
 
   const OS_TABS = [["linux", "Linux"], ["mac", "macOS"], ["windows", "Windows"], ["once", "Just this once"]];
@@ -270,8 +268,7 @@
     if (err && err.status) return `Ollama answered with an error: ${esc(err.message)}`;
     return `Couldn't reach Ollama at <b>${url}</b>. Check that:<ul>` +
       `<li>Ollama is running: open <a href="${url}" target="_blank" rel="noopener">${url}</a> in a new tab. It should say "Ollama is running".</li>` +
-      (isLocalPage ? "" : `<li>this page is allowed (step 3), and you restarted Ollama afterwards.</li>`) +
-      (inClaude ? `<li>you're using the <a href="${LIVE_SITE}">live simulator</a>, not the copy inside Claude.</li>` : "") + `</ul>`;
+      (isLocalPage ? "" : `<li>this page is allowed (step 3), and you restarted Ollama afterwards.</li>`) + `</ul>`;
   }
 
   async function olConnect() {
